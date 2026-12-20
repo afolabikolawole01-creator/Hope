@@ -19,7 +19,7 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Verify Android SDK and accept licenses
+      - name: Install Android SDK 37 and accept licenses
         run: |
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
@@ -31,6 +31,13 @@ jobs:
           fi
           if [ -n "$SDKMGR" ]; then
             yes | "$SDKMGR" --licenses > /dev/null || true
+            "$SDKMGR" "platform-tools" "platforms;android-37.0" "build-tools;36.0.0" || true
+            "$SDKMGR" "build-tools;37.0.0" || true
+          fi
+          if [ -d "$SDK_DIR/platforms/android-37.0" ] && [ ! -d "$SDK_DIR/platforms/android-37" ]; then
+            ln -s "$SDK_DIR/platforms/android-37.0" "$SDK_DIR/platforms/android-37"
+          elif [ -d "$SDK_DIR/platforms/android-37" ] && [ ! -d "$SDK_DIR/platforms/android-37.0" ]; then
+            ln -s "$SDK_DIR/platforms/android-37" "$SDK_DIR/platforms/android-37.0"
           fi
 
       - name: Restore debug keystore
@@ -50,9 +57,17 @@ jobs:
         run: |
           if [ -f ./gradlew ]; then
             chmod +x ./gradlew
-            ./gradlew :app:assembleDebug --no-daemon --stacktrace
+            ./gradlew :app:assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
           else
-            gradle :app:assembleDebug --no-daemon --stacktrace
+            gradle :app:assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
+          fi
+          exit "${PIPESTATUS[0]}"
+
+      - name: Show short error summary if build failed
+        if: failure()
+        run: |
+          if [ -f build.log ]; then
+            grep -nE "^FAILURE:|^\* What went wrong:|^e: |Caused by:|Execution failed" build.log -A 4 || tail -n 40 build.log
           fi
 
       - name: Upload ExamForge APK artifact
