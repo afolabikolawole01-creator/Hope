@@ -1,0 +1,173 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Private student account profile isolated under users/{userId}. Role is locked to STUDENT on client writes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "fullName": { "type": "string", "description": "Student display name" },
+        "email": { "type": "string", "description": "Google account email (PII)" },
+        "photoUrl": { "type": "string", "description": "Optional profile photo URL" },
+        "role": { "type": "string", "enum": ["STUDENT"], "description": "Locked student role" },
+        "institutionId": { "type": "string", "description": "Optional future school reference" },
+        "subscriptionTier": { "type": "string", "enum": ["FREE"], "description": "Locked free tier" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "fullName", "email", "role", "subscriptionTier", "createdAt", "updatedAt"]
+    },
+    "Folder": {
+      "title": "Folder",
+      "description": "Subject or study folder owned by the student.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "colorHex": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "colorHex", "createdAt", "updatedAt"]
+    },
+    "StudyMaterial": {
+      "title": "StudyMaterial",
+      "description": "Uploaded study material metadata and structured AI analysis output.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "folderId": { "type": "string" },
+        "chapter": { "type": "string" },
+        "topic": { "type": "string" },
+        "description": { "type": "string" },
+        "fileFormat": { "type": "string", "enum": ["PDF", "DOC", "DOCX", "TXT", "JPG", "PNG"] },
+        "fileSizeBytes": { "type": "integer" },
+        "processingStage": { "type": "string" },
+        "summary": { "type": "string" },
+        "chapters": { "type": "array" },
+        "topics": { "type": "array" },
+        "keyDefinitions": { "type": "array" },
+        "keyFormulas": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "subject", "fileFormat", "fileSizeBytes", "processingStage", "createdAt", "updatedAt"]
+    },
+    "Quiz": {
+      "title": "Quiz",
+      "description": "AI-generated assessment metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "materialId": { "type": "string" },
+        "questionCount": { "type": "integer" },
+        "difficulty": { "type": "string", "enum": ["EASY", "MEDIUM", "HARD", "MIXED"] },
+        "questionType": { "type": "string" },
+        "scope": { "type": "string" },
+        "scopeDetail": { "type": "string" },
+        "timedMode": { "type": "boolean" },
+        "timeLimitMinutes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "subject", "questionCount", "difficulty", "questionType", "scope", "timedMode", "timeLimitMinutes", "createdAt", "updatedAt"]
+    },
+    "Question": {
+      "title": "Question",
+      "description": "Single question belonging to a student's quiz.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "orderIndex": { "type": "integer" },
+        "type": { "type": "string" },
+        "difficulty": { "type": "string" },
+        "prompt": { "type": "string" },
+        "options": { "type": "array" },
+        "correctAnswer": { "type": "string" },
+        "acceptedKeywords": { "type": "array" },
+        "explanation": { "type": "string" },
+        "chapterRef": { "type": "string" },
+        "topicRef": { "type": "string" },
+        "sourceSnippet": { "type": "string" },
+        "marks": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "orderIndex", "type", "difficulty", "prompt", "correctAnswer", "explanation", "marks", "createdAt"]
+    },
+    "Attempt": {
+      "title": "Attempt",
+      "description": "Student assessment attempt record and score summary.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "quizId": { "type": "string" },
+        "quizTitle": { "type": "string" },
+        "subject": { "type": "string" },
+        "totalQuestions": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "incorrectCount": { "type": "integer" },
+        "unansweredCount": { "type": "integer" },
+        "scoreMarks": { "type": "integer" },
+        "maxMarks": { "type": "integer" },
+        "percentage": { "type": "number" },
+        "timeSpentSeconds": { "type": "integer" },
+        "timedMode": { "type": "boolean" },
+        "completed": { "type": "boolean" },
+        "autoSubmitted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "quizId", "quizTitle", "subject", "totalQuestions", "correctCount", "incorrectCount", "unansweredCount", "scoreMarks", "maxMarks", "percentage", "timeSpentSeconds", "timedMode", "completed", "autoSubmitted", "createdAt", "updatedAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Student app preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "notificationsEnabled": { "type": "boolean" },
+        "languageCode": { "type": "string" },
+        "defaultQuestionCount": { "type": "integer" },
+        "defaultTimedMinutes": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "themeMode", "notificationsEnabled", "languageCode", "defaultQuestionCount", "defaultTimedMinutes", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Private student profile"
+    },
+    "/users/{userId}/folders/{folderId}": {
+      "schema": { "$ref": "#/entities/Folder" },
+      "description": "Student study folders"
+    },
+    "/users/{userId}/materials/{materialId}": {
+      "schema": { "$ref": "#/entities/StudyMaterial" },
+      "description": "Uploaded study material metadata & AI analysis"
+    },
+    "/users/{userId}/quizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/Quiz" },
+      "description": "AI-generated quizzes"
+    },
+    "/users/{userId}/quizzes/{quizId}/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/Question" },
+      "description": "Quiz questions"
+    },
+    "/users/{userId}/attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/Attempt" },
+      "description": "Student assessment attempts and scores"
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Student settings document"
+    }
+  }
+}

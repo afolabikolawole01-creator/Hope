@@ -1,0 +1,6 @@
+{
+  "name": "ExamForge",
+  "description": "Read It. Upload It. Prove You Understand It. AI-powered study material analysis, assessment generation, and offline-first exam coach.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

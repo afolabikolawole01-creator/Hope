@@ -1,0 +1,279 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isBoundedStringList(value, maxItems) {
+      return value is list && value.size() <= maxItems && (value.size() == 0 || value[0] is string);
+    }
+
+    function isValidStudentProfile(data, userId) {
+      return data.userId == userId &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 1000)) &&
+             data.role == 'STUDENT' &&
+             (!('institutionId' in data) || (data.institutionId is string && data.institutionId.size() <= 128)) &&
+             data.subscriptionTier == 'FREE' &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFolder(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.colorHex is string && data.colorHex.size() >= 4 && data.colorHex.size() <= 16 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMaterial(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 100 &&
+             (!('folderId' in data) || (data.folderId is string && data.folderId.size() <= 128)) &&
+             (!('chapter' in data) || (data.chapter is string && data.chapter.size() <= 120)) &&
+             (!('topic' in data) || (data.topic is string && data.topic.size() <= 120)) &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 1000)) &&
+             data.fileFormat in ['PDF', 'DOC', 'DOCX', 'TXT', 'JPG', 'PNG'] &&
+             data.fileSizeBytes is int && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 26214400 &&
+             data.processingStage in ['UPLOADING', 'READING', 'EXTRACTING', 'ANALYSING', 'IDENTIFYING_TOPICS', 'PREPARING_ASSESSMENT', 'COMPLETED', 'FAILED'] &&
+             (!('summary' in data) || (data.summary is string && data.summary.size() <= 4000)) &&
+             (!('chapters' in data) || isBoundedStringList(data.chapters, 30)) &&
+             (!('topics' in data) || isBoundedStringList(data.topics, 40)) &&
+             (!('keyDefinitions' in data) || isBoundedStringList(data.keyDefinitions, 40)) &&
+             (!('keyFormulas' in data) || isBoundedStringList(data.keyFormulas, 40)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidQuiz(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 100 &&
+             (!('materialId' in data) || (data.materialId is string && data.materialId.size() <= 128)) &&
+             data.questionCount is int && data.questionCount >= 1 && data.questionCount <= 50 &&
+             data.difficulty in ['EASY', 'MEDIUM', 'HARD', 'MIXED'] &&
+             data.questionType in ['MULTIPLE_CHOICE', 'TRUE_FALSE', 'FILL_BLANK', 'SHORT_ANSWER', 'STRUCTURED', 'CALCULATION', 'MIXED'] &&
+             data.scope in ['ENTIRE_DOCUMENT', 'SPECIFIC_CHAPTER', 'SPECIFIC_TOPIC', 'SELECTED_MATERIALS', 'MISSED_TOPICS'] &&
+             (!('scopeDetail' in data) || (data.scopeDetail is string && data.scopeDetail.size() <= 200)) &&
+             data.timedMode is bool &&
+             data.timeLimitMinutes is int && data.timeLimitMinutes >= 1 && data.timeLimitMinutes <= 180 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidQuestion(data, userId) {
+      return data.userId == userId &&
+             data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 500 &&
+             data.type in ['MULTIPLE_CHOICE', 'TRUE_FALSE', 'FILL_BLANK', 'SHORT_ANSWER', 'STRUCTURED', 'CALCULATION', 'MIXED'] &&
+             data.difficulty in ['EASY', 'MEDIUM', 'HARD', 'MIXED'] &&
+             data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 2000 &&
+             (!('options' in data) || isBoundedStringList(data.options, 10)) &&
+             data.correctAnswer is string && data.correctAnswer.size() >= 1 && data.correctAnswer.size() <= 1000 &&
+             (!('acceptedKeywords' in data) || isBoundedStringList(data.acceptedKeywords, 15)) &&
+             data.explanation is string && data.explanation.size() >= 1 && data.explanation.size() <= 3000 &&
+             (!('chapterRef' in data) || (data.chapterRef is string && data.chapterRef.size() <= 150)) &&
+             (!('topicRef' in data) || (data.topicRef is string && data.topicRef.size() <= 150)) &&
+             (!('sourceSnippet' in data) || (data.sourceSnippet is string && data.sourceSnippet.size() <= 1000)) &&
+             data.marks is int && data.marks >= 1 && data.marks <= 20 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAttempt(data, userId) {
+      return data.userId == userId &&
+             data.quizId is string && data.quizId.size() >= 1 && data.quizId.size() <= 128 &&
+             data.quizTitle is string && data.quizTitle.size() >= 1 && data.quizTitle.size() <= 200 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 100 &&
+             data.totalQuestions is int && data.totalQuestions >= 0 && data.totalQuestions <= 100 &&
+             data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 100 &&
+             data.incorrectCount is int && data.incorrectCount >= 0 && data.incorrectCount <= 100 &&
+             data.unansweredCount is int && data.unansweredCount >= 0 && data.unansweredCount <= 100 &&
+             data.scoreMarks is int && data.scoreMarks >= 0 && data.scoreMarks <= 1000 &&
+             data.maxMarks is int && data.maxMarks >= 0 && data.maxMarks <= 1000 &&
+             data.percentage is number && data.percentage >= 0 && data.percentage <= 100 &&
+             data.timeSpentSeconds is int && data.timeSpentSeconds >= 0 && data.timeSpentSeconds <= 86400 &&
+             data.timedMode is bool &&
+             data.completed is bool &&
+             data.autoSubmitted is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt) &&
+             (!('completedAt' in data) || isValidTimestamp(data.completedAt));
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.userId == userId &&
+             data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+             data.notificationsEnabled is bool &&
+             data.languageCode is string && data.languageCode.size() >= 2 && data.languageCode.size() <= 10 &&
+             data.defaultQuestionCount is int && data.defaultQuestionCount in [5, 10, 20, 30, 50] &&
+             data.defaultTimedMinutes is int && data.defaultTimedMinutes >= 1 && data.defaultTimedMinutes <= 180 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'email', 'role', 'subscriptionTier', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fullName', 'email', 'photoUrl', 'role', 'institutionId', 'subscriptionTier', 'createdAt', 'updatedAt']) &&
+                       isValidStudentProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidStudentProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().role == existing().role &&
+                       incoming().subscriptionTier == existing().subscriptionTier &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'photoUrl', 'institutionId', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /folders/{folderId} {
+        allow get: if isOwner(userId) && isValidId(folderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(folderId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'colorHex', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'colorHex', 'createdAt', 'updatedAt']) &&
+                         isValidFolder(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(folderId) &&
+                         isValidFolder(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'colorHex', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(folderId);
+      }
+
+      match /materials/{materialId} {
+        allow get: if isOwner(userId) && isValidId(materialId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(materialId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'subject', 'fileFormat', 'fileSizeBytes', 'processingStage', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'subject', 'folderId', 'chapter', 'topic', 'description', 'fileFormat', 'fileSizeBytes', 'processingStage', 'summary', 'chapters', 'topics', 'keyDefinitions', 'keyFormulas', 'createdAt', 'updatedAt']) &&
+                         isValidMaterial(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(materialId) &&
+                         isValidMaterial(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subject', 'folderId', 'chapter', 'topic', 'description', 'processingStage', 'summary', 'chapters', 'topics', 'keyDefinitions', 'keyFormulas', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(materialId);
+      }
+
+      match /quizzes/{quizId} {
+        allow get: if isOwner(userId) && isValidId(quizId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(quizId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'subject', 'questionCount', 'difficulty', 'questionType', 'scope', 'timedMode', 'timeLimitMinutes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'subject', 'materialId', 'questionCount', 'difficulty', 'questionType', 'scope', 'scopeDetail', 'timedMode', 'timeLimitMinutes', 'createdAt', 'updatedAt']) &&
+                         isValidQuiz(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(quizId) &&
+                         isValidQuiz(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subject', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(quizId);
+
+        match /questions/{questionId} {
+          allow get: if isOwner(userId) && isValidId(questionId);
+          allow list: if isOwner(userId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(questionId) &&
+                           incoming().keys().hasAll(['userId', 'orderIndex', 'type', 'difficulty', 'prompt', 'correctAnswer', 'explanation', 'marks', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'orderIndex', 'type', 'difficulty', 'prompt', 'options', 'correctAnswer', 'acceptedKeywords', 'explanation', 'chapterRef', 'topicRef', 'sourceSnippet', 'marks', 'createdAt']) &&
+                           isValidQuestion(incoming(), userId);
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(questionId);
+        }
+      }
+
+      match /attempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(attemptId) &&
+                         incoming().keys().hasAll(['userId', 'quizId', 'quizTitle', 'subject', 'totalQuestions', 'correctCount', 'incorrectCount', 'unansweredCount', 'scoreMarks', 'maxMarks', 'percentage', 'timeSpentSeconds', 'timedMode', 'completed', 'autoSubmitted', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'quizId', 'quizTitle', 'subject', 'totalQuestions', 'correctCount', 'incorrectCount', 'unansweredCount', 'scoreMarks', 'maxMarks', 'percentage', 'timeSpentSeconds', 'timedMode', 'completed', 'autoSubmitted', 'createdAt', 'updatedAt', 'completedAt']) &&
+                         isValidAttempt(incoming(), userId);
+
+        // Terminal state lock: once completed, an attempt cannot be modified by the client
+        allow update: if isOwner(userId) &&
+                         isValidId(attemptId) &&
+                         isValidAttempt(incoming(), userId) &&
+                         existing().completed == false &&
+                         incoming().userId == existing().userId &&
+                         incoming().quizId == existing().quizId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['correctCount', 'incorrectCount', 'unansweredCount', 'scoreMarks', 'maxMarks', 'percentage', 'timeSpentSeconds', 'completed', 'autoSubmitted', 'updatedAt', 'completedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(attemptId);
+      }
+
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(settingId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(settingId) &&
+                         incoming().keys().hasAll(['userId', 'themeMode', 'notificationsEnabled', 'languageCode', 'defaultQuestionCount', 'defaultTimedMinutes', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'themeMode', 'notificationsEnabled', 'languageCode', 'defaultQuestionCount', 'defaultTimedMinutes', 'updatedAt']) &&
+                         isValidUserSettings(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(settingId) &&
+                         isValidUserSettings(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['themeMode', 'notificationsEnabled', 'languageCode', 'defaultQuestionCount', 'defaultTimedMinutes', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(settingId);
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">ExamForge</string>
+    <string name="app_tagline">Read It. Upload It. Prove You Understand It.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_materials">Materials</string>
+    <string name="nav_assessments">Assessments</string>
+    <string name="nav_performance">Performance</string>
+    <string name="nav_profile">Profile</string>
+    <string name="cta_upload_material">Upload Study Material</string>
+    <string name="cta_start_assessment">Start Assessment</string>
+    <string name="online_status">Online</string>
+    <string name="offline_status">Offline</string>
+    <string name="cloud_synced">Synced to Cloud</string>
+    <string name="pending_sync_label">Pending Sync</string>
+    <string name="ai_powered_badge">Powered by Gemini AI</string>
+    <string name="camera_permission_rationale">Camera access lets you photograph handwritten notes and textbook pages for AI analysis.</string>
+    <string name="camera_permission_denied">Camera permission was denied. You can still select photos with the Photo Picker or upload files.</string>
+</resources>
